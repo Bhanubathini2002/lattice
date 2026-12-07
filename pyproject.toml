@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lattice"
+version = "0.1.0"
+description = "Lattice — a contract-first programming language for agent-written software, by SLRB Labs"
+authors = [{ name = "Bhanu Prakash Bathini", email = "Bbathini57@gmail.com" }]
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+z3 = ["z3-solver"]
+
+[project.scripts]
+lat = "lattice.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice — a contract-first programming language by SLRB Labs</title>
+<meta name="description" content="Lattice is a contract-first programming language for agent-written software, by SLRB Labs. Contracts, providers, and machine-checked proofs.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#"><span class="brand-mark">A</span><span class="brand-name">Lattice</span></a>
+    <nav class="nav">
+      <a href="#example">Example</a>
+      <a href="#pillars">Design</a>
+      <a href="#cli">CLI</a>
+      <a href="#stdlib">Stdlib</a>
+      <a href="#try">Try it</a>
+      <a href="https://github.com/Bhanubathini2002/lattice">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">SLRB Labs &middot; v0.1.0 &middot; under active development</p>
+      <h1>You don&rsquo;t test agent-written code.<br>Your contract proves it.</h1>
+      <p class="lede">Lattice is a contract-first programming language for agent-written software. Write down what the code must do first, as a machine-checked contract — then write an implementation the compiler verifies against it. Spend tokens once at authoring time for software that stays correct.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#try">Try it in the browser</a>
+        <a class="btn btn-secondary" href="https://github.com/Bhanubathini2002/lattice">View on GitHub</a>
+      </div>
+      <p class="hero-note">Python implementation &middot; Z3-optional verification &middot; Apache-2.0</p>
+    </div>
+  </section>
+
+  <section id="example" class="section">
+    <div class="wrap">
+      <h2>The promise comes before the body</h2>
+      <p>A contract states what a function must do. The verifier checks it. A failed contract fails the build.</p>
+      <pre class="code"><code><span class="tok-kw">contract</span> <span class="tok-type">Sorted</span> {
+  <span class="tok-kw">requires</span> len(xs) &gt;= <span class="tok-num">0</span>
+  <span class="tok-kw">ensures</span> len(result) == len(xs)
+  <span class="tok-kw">terminates</span> <span class="tok-kw">decreases</span> len(xs)
+  <span class="tok-kw">effects</span> { read, alloc }
+}
+
+<span class="tok-kw">fn</span> <span class="tok-fn">sort</span>(xs: <span class="tok-type">List</span>[<span class="tok-type">Int</span>]) -&gt; <span class="tok-type">List</span>[<span class="tok-type">Int</span>] <span class="tok-kw">contract</span> <span class="tok-type">Sorted</span> {
+  <span class="tok-kw">let mut</span> out: <span class="tok-type">List</span>[<span class="tok-type">Int</span>] = xs
+  <span class="tok-kw">return</span> out
+}</code></pre>
+      <pre class="code"><code><span class="tok-kw">fn</span> <span class="tok-fn">main</span>() <span class="tok-kw">effects</span> { io } {
+  print(<span class="tok-str">"Hello, Lattice!"</span>)
+}</code></pre>
+    </div>
+  </section>
+
+  <section id="pillars" class="section section-alt">
+    <div class="wrap">
+      <h2>Design pillars</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Contract-first</h3>
+          <p><code>requires</code>, <code>ensures</code>, <code>terminates</code>, and <code>effects</code> are part of the program — checked by the compiler, shipped with the code.</p>
+        </div>
+        <div class="card">
+          <h3>Machine-checked proofs</h3>
+          <p>Every contract gets a verdict — <code>proved</code>, <code>failed</code>, <code>unknown</code>, or <code>unsafe-skipped</code> — recorded in a hash-chained <code>.latproof</code> certificate.</p>
+        </div>
+        <div class="card">
+          <h3>Ownership-lite</h3>
+          <p>Values move by default; scalars copy. One <code>&amp;mut</code> borrow or many <code>&amp;</code> borrows. Use-after-move is a hard error.</p>
+        </div>
+        <div class="card">
+          <h3>Effects, visible</h3>
+          <p>Every function declares what it may do — <code>read</code>, <code>write</code>, <code>io</code>, <code>net</code>, <code>alloc</code> — enforced transitively through the call graph.</p>
+        </div>
+        <div class="card">
+          <h3>Swappable providers</h3>
+          <p><code>impl ... of ...</code> binds an implementation to a contract, so a slow obviously-correct version and a fast clever one can share one checked interface.</p>
+        </div>
+        <div class="card">
+          <h3>Determinism</h3>
+          <p>An idempotent formatter, a tree-walking interpreter, and proofs that re-check from the source alone. Same source, same result.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cli" class="section">
+    <div class="wrap">
+      <h2>The <code>lat</code> CLI</h2>
+      <table class="cli-table">
+        <thead><tr><th>Command</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>lat --version</code></td><td>Print the Lattice version.</td></tr>
+          <tr><td><code>lat init NAME</code></td><td>Create a new package named NAME.</td></tr>
+          <tr><td><code>lat check FILE...</code></td><td>Type, borrow, and effect checks + contract verification.</td></tr>
+          <tr><td><code>lat run FILE [args]</code></td><td>Run a file&rsquo;s <code>main</code> function.</td></tr>
+          <tr><td><code>lat build FILE -o OUT.py</code></td><td>Transpile to readable Python.</td></tr>
+          <tr><td><code>lat test [DIR]</code></td><td>Run the package&rsquo;s tests.</td></tr>
+          <tr><td><code>lat fmt FILE...</code></td><td>Canonical formatting (idempotent).</td></tr>
+          <tr><td><code>lat doc FILE...</code></td><td>Generate documentation.</td></tr>
+          <tr><td><code>lat proof update | check | inspect FILE...</code></td><td>Manage <code>.latproof</code> proof certificates.</td></tr>
+          <tr><td><code>lat serve [--port 18770]</code></td><td>Playground API server (default port 18770).</td></tr>
+        </tbody>
+      </table>
+      <pre class="code"><code>git clone https://github.com/Bhanubathini2002/lattice.git
+cd lattice
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+lat --version</code></pre>
+    </div>
+  </section>
+
+  <section id="stdlib" class="section section-alt">
+    <div class="wrap">
+      <h2>Standard library</h2>
+      <p>One <code>.lat</code> file per module under <code>stdlib/</code>, each with a contract, a provider, and a proof file. Status: in progress, v0.1.0 — see the <a href="https://github.com/Bhanubathini2002/lattice/blob/main/docs/stdlib.md">stdlib reference</a> for the honest per-module status.</p>
+      <div class="grid stdlib-grid">
+        <div class="card"><h3>map</h3><p>Map construction and access helpers.</p></div>
+        <div class="card"><h3>sort</h3><p>Contract-checked sorting.</p></div>
+        <div class="card"><h3>sha256</h3><p>SHA-256 hashing.</p></div>
+        <div class="card"><h3>json</h3><p>JSON parsing and serialization.</p></div>
+        <div class="card"><h3>http</h3><p>HTTP client (effect <code>net</code>).</p></div>
+        <div class="card"><h3>crc32</h3><p>CRC-32 checksums.</p></div>
+        <div class="card"><h3>bytebuffer</h3><p>Byte buffers, binary reads/writes.</p></div>
+        <div class="card"><h3>slice</h3><p>Slices over lists.</p></div>
+        <div class="card"><h3>str</h3><p>String helpers.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="try" class="section">
+    <div class="wrap">
+      <h2>Try it</h2>
+      <p>Edit the code, then <strong>Run</strong> it or <strong>Check</strong> it. The editor talks to the Lattice playground API on this same site (<code>POST /api/run</code>, <code>POST /api/check</code>).</p>
+      <label class="editor-label" for="source">Lattice source</label>
+      <textarea id="source" rows="12" spellcheck="false">fn main() effects { io } {
+  print("Hello, Lattice!")
+}</textarea>
+      <div class="editor-actions">
+        <button id="run-btn" type="button" class="btn btn-primary">Run</button>
+        <button id="check-btn" type="button" class="btn btn-secondary">Check</button>
+        <button id="reset-btn" type="button" class="btn btn-ghost">Reset example</button>
+      </div>
+      <label class="editor-label" for="output">Output</label>
+      <pre id="output" class="output" aria-live="polite">Press Run or Check to see results here.</pre>
+      <p id="api-status" class="api-status">Playground API status: unknown — press Run or Check to test it.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Lattice</strong> — a contract-first programming language by <strong>SLRB Labs</strong>.</p>
+    <p>Author: Bhanu Prakash Bathini &middot; Apache-2.0 &middot; <a href="https://github.com/Bhanubathini2002/lattice">github.com/Bhanubathini2002/lattice</a></p>
+    <p class="footer-note">Lattice v0.1.0 is new and under active development. The playground API may not be reachable yet while the site is deploying — the editor will say so clearly if it cannot connect.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

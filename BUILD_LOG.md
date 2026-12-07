@@ -58,3 +58,24 @@
   http is framing-only (no net client); only sort's contract proved, rest unknown.
 - Coordinator fix: `lat fmt` applied to pre-existing non-canonical
   examples/replace-element/main.lat (3 lines); re-checked + re-ran clean.
+
+## 2026-12-07 ~02:15 CST — Phase 4 pushed (commit a7e0558) + LIVE DEPLOY
+- Pushed a7e0558 (53 files). Verified by coordinator: 226/226 pytest,
+  17/17 docs blocks, all stdlib + examples check + proof check.
+- VPS deploy (coordinator): git clone to /opt/lattice at a7e0558; venv with
+  z3 5.5.0 installed (apt python3.10-venv); systemd units lattice-api
+  (lat serve :18770) + lattice-web (http.server :18090, site/) enabled + active.
+- Caddy: backed up to /etc/caddy/Caddyfile.bak-20261207-lattice, appended
+  lattice.187-4-213-4.sslip.io block only (reverse_proxy /api/* -> :18770,
+  rest -> :18090), `caddy validate` OK, reloaded; Let's Encrypt cert obtained.
+  slrblabs.com block untouched (still 200), apply + explorejobs still 200.
+- Fix found live: /api/health returned 404 because Caddy keeps the /api
+  prefix — serve.py now accepts optional /api prefix on all routes (+1 test),
+  commit da1c7b7, pulled on VPS, lattice-api restarted.
+- LIVE VERIFIED (from coordinator VM): site 200; /api/health
+  {"ok": true, "version": "0.1.0", "z3": true}; /api/run hello -> "Hello,
+  Lattice!"; /api/check rejects a bad contract with Z3 counterexample
+  (x=1, result=0, E4001).
+- Final: 227/227 pytest pass; ~12,369 LOC (src+stdlib+examples+tests+scripts+
+  site+ip+docs+skills). HEAD da1c7b7. Deadline ~10:38 AM CST — finished ~02:20 CST,
+  ~8h ahead of deadline.

@@ -79,3 +79,10 @@
 - Final: 227/227 pytest pass; ~12,369 LOC (src+stdlib+examples+tests+scripts+
   site+ip+docs+skills). HEAD da1c7b7. Deadline ~10:38 AM CST — finished ~02:20 CST,
   ~8h ahead of deadline.
+
+- Rebrand (Dec 7 2026, ~02:30 CST): SLRB Labs dark — site palette switched from
+  Apply Agent teal (#0f766e) to SLRB dark (#08080A bg, #101114 surface,
+  #F5F6F7 text, Instrument Sans + Inter); white SLRB mark copied from
+  /var/www/slrblabs/assets/logo-white-512.png into site/assets/ (copy, not
+  move) and used as the site logo; attribution added to README + site footer.
+  No language, compiler, test, or API changes.

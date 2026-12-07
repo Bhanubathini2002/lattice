@@ -1,15 +1,15 @@
-/* Lattice landing page — SLRB Labs. System fonts only, no external assets. */
+/* Lattice landing page — SLRB Labs dark brand. */
 :root {
-  --teal: #0f766e;
-  --teal-dark: #0b5e57;
-  --teal-light: #e6f4f2;
-  --ink: #1a2b29;
-  --muted: #5a6b68;
-  --line: #d9e4e1;
-  --surface: #ffffff;
-  --surface-alt: #f4f8f7;
-  --code-bg: #10201e;
-  --code-ink: #e8f0ee;
+  --bg: #08080A;
+  --surface: #101114;
+  --surface-alt: #0C0D10;
+  --ink: #F5F6F7;
+  --muted: #9CA3AF;
+  --line: #26272E;
+  --accent: #F5F6F7;
+  --accent-ink: #08080A;
+  --code-bg: #101114;
+  --code-ink: #F5F6F7;
   --kw: #7dd3c8;
   --str: #f2c14e;
   --type: #8ecae6;
@@ -21,20 +21,20 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Instrument Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--bg);
   line-height: 1.6;
 }
 
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
 
-a { color: var(--teal); }
-a:hover { color: var(--teal-dark); }
+a { color: var(--accent); }
+a:hover { color: #ffffff; }
 
 .site-header {
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -50,27 +50,16 @@ a:hover { color: var(--teal-dark); }
 }
 
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--teal);
-  color: #ffffff;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: bold;
-  font-size: 20px;
-}
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+.brand-mark img { display: block; width: 32px; height: 32px; }
 .brand-name { font-weight: 700; font-size: 20px; }
 
 .nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .nav a { text-decoration: none; color: var(--muted); font-size: 15px; }
-.nav a:hover { color: var(--teal); }
+.nav a:hover { color: var(--ink); }
 
 .hero { padding: 72px 0 56px; background: var(--surface-alt); border-bottom: 1px solid var(--line); }
-.eyebrow { color: var(--teal); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 13px; margin: 0 0 16px; }
+.eyebrow { color: var(--muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 13px; margin: 0 0 16px; }
 .hero h1 { font-size: 44px; line-height: 1.15; margin: 0 0 20px; letter-spacing: -0.02em; }
 .lede { font-size: 19px; color: var(--muted); max-width: 720px; margin: 0 0 28px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -87,10 +76,10 @@ a:hover { color: var(--teal-dark); }
   cursor: pointer;
   font-family: inherit;
 }
-.btn-primary { background: var(--teal); color: #ffffff; }
-.btn-primary:hover { background: var(--teal-dark); color: #ffffff; }
-.btn-secondary { background: var(--surface); color: var(--teal); border-color: var(--teal); }
-.btn-secondary:hover { background: var(--teal-light); color: var(--teal-dark); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: #ffffff; color: var(--accent-ink); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-secondary:hover { background: var(--surface); color: #ffffff; border-color: var(--muted); }
 .btn-ghost { background: transparent; color: var(--muted); border-color: var(--line); }
 .btn-ghost:hover { color: var(--ink); border-color: var(--muted); }
 .btn:disabled { opacity: 0.55; cursor: wait; }
@@ -103,6 +92,7 @@ a:hover { color: var(--teal-dark); }
 .code {
   background: var(--code-bg);
   color: var(--code-ink);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 18px 20px;
   overflow-x: auto;
@@ -133,6 +123,15 @@ a:hover { color: var(--teal-dark); }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92em; }
 
 .editor-label { display: block; font-weight: 600; margin: 20px 0 8px; }
+#example-select {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
 #source {
   width: 100%;
   font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -145,7 +144,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92em;
   color: var(--code-ink);
   resize: vertical;
 }
-#source:focus { outline: 2px solid var(--teal); outline-offset: 2px; }
+#source:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .editor-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .output {
   background: var(--surface-alt);

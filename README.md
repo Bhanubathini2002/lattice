@@ -16,6 +16,7 @@ time for software that stays correct.
 - **Docs:** [Language Guide](docs/language-guide.md) · [Compiler Design](docs/compiler-design.md) · [Stdlib](docs/stdlib.md) · [Agent Guide](docs/agent-guide.md)
 - **IP pack:** [ip/README.md](ip/README.md) — design, language spec, contract/proof design, architecture, originality
 - **Agent skill:** [skills/lattice-package-author/SKILL.md](skills/lattice-package-author/SKILL.md)
+- **Brand:** SLRB Labs dark — background `#08080A`, surface `#101114`, text `#F5F6F7`. The SLRB Labs mark is the mark of SLRB Labs, used with permission of SLRB Labs.
 
 ## Quick example
 

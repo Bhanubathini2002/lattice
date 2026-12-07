@@ -8,15 +8,16 @@ verifier are TODO hooks in pipeline.py); run = minimal interpreter;
 build = minimal Python translation; fmt works end-to-end; proof works
 with status "unknown" (no verifier yet); test/doc/serve are stubs that
 exit 2. Nothing here crashes with a traceback on valid input.
+
+Phase 3: proof is verifier-backed (see proof.py) and `lat serve` runs
+the playground API (see serve.py); the verifier is wired into `lat check`
+via pipeline.verify_hook. test/doc remain stubs.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 from . import BANNER, __version__
@@ -77,6 +78,10 @@ def cmd_check(args) -> int:
     if args.format != "json":
         for path in paths:
             print(f"{path}: ok")
+        unsafe = [d for d in diagnostics if d.code == "E4003"]
+        if unsafe:
+            print(f"warning: {len(unsafe)} contract(s) skipped: function(s) "
+                  f"contain unsafe block(s) (see E4003 above)")
     return 0
 
 
@@ -183,70 +188,13 @@ def cmd_stub(args) -> int:
 
 
 # ---------------------------------------------------------------------------
-# proof (SPEC §9) — Phase 1: hash chain + contract inventory, status
-# "unknown" (no verifier yet; verifier workstream fills in the status).
+# proof (SPEC §9) — real verifier-backed certificates in proof.py.
+# File format is unchanged from Phase 1, so Phase 1 proof files stay valid.
 # ---------------------------------------------------------------------------
 
-def _proof_path(source_path: Path) -> Path:
-    return source_path.with_suffix(source_path.suffix + ".latproof")
-
-
-def _contract_names(program) -> list[str]:
-    names = [it.name for it in program.items if type(it).__name__ == "Contract"]
-    # Also count contracts referenced by fns.
-    for it in program.items:
-        if type(it).__name__ == "FnDef" and it.contract_name:
-            if it.contract_name not in names:
-                names.append(it.contract_name)
-    return names
-
-
-def _unsafe_count(program) -> int:
-    count = 0
-
-    def walk(stmts):
-        nonlocal count
-        for stmt in stmts or []:
-            if type(stmt).__name__ == "UnsafeBlock":
-                count += 1
-                walk(stmt.body)
-            for attr in ("then_body", "else_body", "body"):
-                body = getattr(stmt, attr, None)
-                if isinstance(body, list) and body and type(body[0]).__name__ != "Param":
-                    walk(body)
-
-    for item in program.items:
-        if type(item).__name__ == "FnDef":
-            walk(item.body)
-        elif type(item).__name__ == "ImplDef":
-            for method in item.methods:
-                walk(method.body)
-    return count
-
-
-def _build_proof(source_path: Path, program, prev_hash: str) -> dict:
-    source = _read(source_path)
-    sha = hashlib.sha256(source.encode()).hexdigest()
-    unsafe_count = _unsafe_count(program)
-    checked_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-    contracts = [
-        {"name": name, "status": "unknown", "method": "none",
-         "unsafe_count": unsafe_count, "checked_at": checked_at}
-        for name in _contract_names(program)
-    ]
-    body = {
-        "format": "lattice-proof/1",
-        "source": source_path.name,
-        "source_sha256": sha,
-        "contracts": contracts,
-        "prev_hash": prev_hash,
-    }
-    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
-    body["hash"] = hashlib.sha256(canonical.encode()).hexdigest()
-    return body
-
-
 def cmd_proof(args) -> int:
+    from . import proof as proof_lib
+
     if args.proof_cmd == "update":
         failed = False
         for raw in args.files:
@@ -256,20 +204,11 @@ def cmd_proof(args) -> int:
                 failed = True
                 continue
             try:
-                program = parse_source(_read(path), str(path))
+                _, proof_path = proof_lib.update_proof(path)
             except LatticeError as err:
                 print(err.to_diagnostic().render_text(), file=sys.stderr)
                 failed = True
                 continue
-            proof_path = _proof_path(path)
-            prev_hash = "0" * 64
-            if proof_path.exists():
-                try:
-                    prev_hash = json.loads(proof_path.read_text())["hash"]
-                except (ValueError, KeyError):
-                    prev_hash = "0" * 64
-            proof = _build_proof(path, program, prev_hash)
-            proof_path.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
             print(f"wrote {proof_path}")
         return 1 if failed else 0
 
@@ -277,65 +216,41 @@ def cmd_proof(args) -> int:
         failed = False
         for raw in args.files:
             path = Path(raw)
-            proof_path = _proof_path(path)
-            if not path.exists() or not proof_path.exists():
-                print(f"lat: missing source or proof file for {path}", file=sys.stderr)
+            problems = proof_lib.check_proof(path)
+            errors = [m for m in problems if not m.startswith("warning: ")]
+            warnings = [m for m in problems if m.startswith("warning: ")]
+            for message in warnings:
+                print(message)
+            for message in errors:
+                print(message, file=sys.stderr)
+            if errors:
                 failed = True
-                continue
-            try:
-                proof = json.loads(proof_path.read_text())
-                program = parse_source(_read(path), str(path))
-            except (ValueError, LatticeError) as exc:
-                print(f"lat: {path}: {exc}", file=sys.stderr)
-                failed = True
-                continue
-            sha = hashlib.sha256(_read(path).encode()).hexdigest()
-            if proof.get("source_sha256") != sha:
-                print(f"{path}: source hash mismatch (source changed since proof)",
-                      file=sys.stderr)
-                failed = True
-                continue
-            body = {k: v for k, v in proof.items() if k != "hash"}
-            canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
-            if hashlib.sha256(canonical.encode()).hexdigest() != proof.get("hash"):
-                print(f"{path}: proof hash chain mismatch", file=sys.stderr)
-                failed = True
-                continue
-            bad = [c for c in proof.get("contracts", []) if c.get("status") == "failed"]
-            if bad:
-                print(f"{path}: failed contract(s): " +
-                      ", ".join(c["name"] for c in bad), file=sys.stderr)
-                failed = True
-                continue
-            print(f"{path}: proof ok")
+            elif not problems:
+                print(f"{path}: proof ok")
         return 1 if failed else 0
 
     if args.proof_cmd == "inspect":
         failed = False
         for raw in args.files:
             path = Path(raw)
-            proof_path = _proof_path(path)
-            if not proof_path.exists():
-                print(f"lat: no proof file for {path} (run 'lat proof update' first)",
-                      file=sys.stderr)
+            try:
+                print(proof_lib.inspect_proof(path))
+            except (OSError, ValueError) as exc:
+                print(f"lat: no proof file for {path} "
+                      f"(run 'lat proof update' first): {exc}", file=sys.stderr)
                 failed = True
                 continue
-            proof = json.loads(proof_path.read_text())
-            print(f"{path}:")
-            print(f"  format: {proof.get('format')}")
-            print(f"  source_sha256: {proof.get('source_sha256')}")
-            print(f"  prev_hash: {proof.get('prev_hash')}")
-            print(f"  hash: {proof.get('hash')}")
-            for contract in proof.get("contracts", []):
-                print(f"  contract {contract['name']}: {contract['status']} "
-                      f"(method={contract['method']}, "
-                      f"unsafe_count={contract['unsafe_count']})")
-            if not proof.get("contracts"):
-                print("  (no contracts)")
         return 1 if failed else 0
 
     print("lat: unknown proof subcommand", file=sys.stderr)
     return 2
+
+
+def cmd_serve(args) -> int:
+    from .serve import serve
+
+    serve(args.port)
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -385,9 +300,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("files", nargs="+")
     p.set_defaults(func=cmd_stub, _command="doc")
 
-    p = sub.add_parser("serve", help="playground API server (not yet implemented in Phase 1)")
+    p = sub.add_parser("serve", help="playground API server (SPEC §16)")
     p.add_argument("--port", type=int, default=18770)
-    p.set_defaults(func=cmd_stub, _command="serve")
+    p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("proof", help="manage .latproof proof files")
     proof_sub = p.add_subparsers(dest="proof_cmd", required=True)

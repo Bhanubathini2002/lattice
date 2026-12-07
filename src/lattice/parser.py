@@ -500,6 +500,13 @@ class Parser:
             self.next()
             operand = self.parse_unary()
             return UnaryOp(span=t.span, op=t.value, operand=operand)
+        if t.kind == "OP" and t.value == "&":
+            # Borrow expression: &x / &mut x.
+            self.next()
+            mutable = bool(self.accept_kw("mut"))
+            operand = self.parse_unary()
+            return UnaryOp(span=t.span, op="&mut" if mutable else "&",
+                           operand=operand)
         return self.parse_postfix()
 
     def parse_postfix(self):
@@ -606,12 +613,13 @@ class Parser:
             qualified = "::".join(parts)
             if self.at_op("("):
                 args = self.parse_args()
-                if len(parts) >= 2:
-                    # Enum literal: Enum::Variant(args)
+                if len(parts) == 2:
+                    # Enum literal: Enum::Variant(args). Longer qualified
+                    # paths (e.g. std::sort::sort_ints(...)) are calls.
                     return EnumLit(span=name_tok.span, enum_name="::".join(parts[:-1]),
                                    variant=parts[-1], args=args)
                 return Call(span=name_tok.span, callee=qualified, args=args)
-            if len(parts) >= 2:
+            if len(parts) == 2:
                 # Bare qualified path, e.g. Shape::Circle with no args.
                 return EnumLit(span=name_tok.span, enum_name="::".join(parts[:-1]),
                                variant=parts[-1], args=[])

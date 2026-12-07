@@ -48,6 +48,8 @@ def format_expr(node) -> str:
     if isinstance(node, BinOp):
         return f"{format_expr(node.left)} {node.op} {format_expr(node.right)}"
     if isinstance(node, UnaryOp):
+        if node.op == "&mut":
+            return f"&mut {format_expr(node.operand)}"
         return f"{node.op}{format_expr(node.operand)}"
     if isinstance(node, StructLit):
         inner = ", ".join(f"{k}: {format_expr(v)}" for k, v in node.fields)

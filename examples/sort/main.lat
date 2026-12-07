@@ -1,0 +1,24 @@
+contract Sorted {
+    requires len(xs) >= 0
+    ensures len(result) == len(xs)
+}
+
+fn sort(xs: List[Int]) -> List[Int] contract Sorted {
+    let mut out: List[Int] = xs
+    for i in 1 .. len(out) {
+        let key: Int = out[i]
+        let mut j: Int = i - 1
+        while j >= 0 && out[j] > key decreases j + 1 {
+            out[j + 1] = out[j]
+            j = j - 1
+        }
+        out[j + 1] = key
+    }
+    return out
+}
+
+fn main() effects { io } {
+    let xs: List[Int] = [5, 2, 9, 1, 7]
+    let ys: List[Int] = sort(xs)
+    print(ys)
+}

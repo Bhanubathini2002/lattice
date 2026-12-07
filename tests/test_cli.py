@@ -88,8 +88,9 @@ def test_build_hello_world_runnable(tmp_path):
 
 
 def test_stubs_exit_2():
-    for cmd in ("test", "doc", "serve"):
-        args = ["test"] if cmd == "test" else [cmd, "examples/hello-world/main.lat"] if cmd == "doc" else [cmd]
+    # Phase 3: `serve` is implemented; only `test` and `doc` remain stubs.
+    for cmd in ("test", "doc"):
+        args = ["test"] if cmd == "test" else [cmd, "examples/hello-world/main.lat"]
         res = run_cli(*args)
         assert res.returncode == 2
         assert "not yet implemented in Phase 1" in res.stderr

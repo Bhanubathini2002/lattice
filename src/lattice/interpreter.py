@@ -13,12 +13,13 @@ from __future__ import annotations
 import hashlib
 
 from .ast_nodes import (
-    Assign, BinOp, BoolLit, Call, EnumLit, ExprStmt, Field, For, Ident,
+    Assign, BinOp, BoolLit, Call, EnumLit, ErrExpr, ExprStmt, Field, For, Ident,
     If, Index, IntLit, Let, ListLit, MapLit, Match, MatchArm, MatchExpr,
     MethodCall, NoneExpr, OkExpr, Return, SomeExpr, StrLit, StructLit,
     UnaryOp, UnsafeBlock, While,
 )
 from .lexer import LatticeError
+from .stdlib_py import BUILTINS as STD_BUILTINS
 
 UINT64_MAX = 2**64 - 1
 
@@ -72,8 +73,12 @@ class Interpreter:
         self.structs: dict[str, list] = {}
         self.enums: dict[str, list] = {}
         self.output: list[str] = []
+        self.uses: list[str] = []
+        self._call_stack: list[tuple[str, object]] = []  # (fn name, decreases metric)
         for item in program.items:
             kind = type(item).__name__
+            if kind == "Use":
+                self.uses.append(item.path)
             if kind == "FnDef":
                 self.functions[item.name] = item
             elif kind == "StructDef":
@@ -102,10 +107,30 @@ class Interpreter:
         env = Env()
         for param, value in zip(fn.params, arg_values):
             env.define(param.name, value)
+        # Recursion termination: a fn with a `decreases` metric must
+        # strictly decrease it on every recursive call (and it must stay
+        # >= 0). No closures exist in v0.1: the parser has no closure
+        # syntax, so a closure cannot be constructed at all.
+        metric = None
+        if getattr(fn, "decreases", None) is not None:
+            metric = self.eval_expr(fn.decreases, env)
+            for name, prev in reversed(self._call_stack):
+                if name == fn.name:
+                    if not isinstance(metric, int) or isinstance(metric, bool) \
+                            or metric < 0 or metric >= prev:
+                        raise RuntimeError_(
+                            f"decreases metric for '{fn.name}' did not "
+                            f"strictly decrease ({prev} -> {metric})",
+                            fn.span)
+                    break
+            self._call_stack.append((fn.name, metric))
         try:
             self.exec_block(fn.body, env)
         except ReturnSignal as ret:
             return ret.value
+        finally:
+            if metric is not None:
+                self._call_stack.pop()
         return None
 
     # -- statements ----------------------------------------------------------
@@ -149,8 +174,22 @@ class Interpreter:
             else:
                 self.exec_block(stmt.else_body, Env(env))
         elif isinstance(stmt, While):
+            prev = None
+            if stmt.decreases is not None:
+                prev = self.eval_expr(stmt.decreases, env)
+                if not isinstance(prev, int) or isinstance(prev, bool) or prev < 0:
+                    raise RuntimeError_("decreases metric must be >= 0", stmt.span)
             while self._truthy(self.eval_expr(stmt.cond, env), stmt.span):
                 self.exec_block(stmt.body, Env(env))
+                if stmt.decreases is not None:
+                    new = self.eval_expr(stmt.decreases, env)
+                    if not isinstance(new, int) or isinstance(new, bool):
+                        raise RuntimeError_("decreases metric must be an integer", stmt.span)
+                    if new < 0 or new >= prev:
+                        raise RuntimeError_(
+                            f"decreases metric did not strictly decrease "
+                            f"({prev} -> {new})", stmt.span)
+                    prev = new
         elif isinstance(stmt, For):
             iterable = self.eval_expr(stmt.iterable, env)
             if isinstance(iterable, BinOp) or True:
@@ -295,6 +334,11 @@ class Interpreter:
             right = self.eval_expr(node.right, env)
             return self._binop(node.op, left, right, node.span)
         if isinstance(node, UnaryOp):
+            if node.op in ("&", "&mut"):
+                # A borrow is an alias at runtime (lists/dicts are already
+                # references in Python); the borrow checker enforces the
+                # rules statically.
+                return self.eval_expr(node.operand, env)
             operand = self.eval_expr(node.operand, env)
             if node.op == "!":
                 return not self._truthy(operand, node.span)
@@ -429,7 +473,22 @@ class Interpreter:
                 raise RuntimeError_(f"assertion failed: {args[1]}", span)
             return None
         if name.startswith("std::"):
-            raise RuntimeError_(f"stdlib function '{name}' is not implemented in Phase 1", span)
+            record = STD_BUILTINS.get(name)
+            if record is None:
+                raise RuntimeError_(f"unknown stdlib function '{name}'", span)
+            try:
+                return record["fn"](*args)
+            except TypeError as exc:
+                raise RuntimeError_(f"stdlib call '{name}' failed: {exc}", span)
+        # Unqualified call resolved through an imported std module.
+        for use in self.uses:
+            if use.startswith("std::"):
+                qualified = f"{use}::{name}"
+                if qualified in STD_BUILTINS:
+                    try:
+                        return STD_BUILTINS[qualified]["fn"](*args)
+                    except TypeError as exc:
+                        raise RuntimeError_(f"stdlib call '{qualified}' failed: {exc}", span)
         raise RuntimeError_(f"undefined function '{name}'", span)
 
     def _check_arity(self, name: str, args: list, expected: int, span):

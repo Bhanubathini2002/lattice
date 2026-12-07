@@ -131,15 +131,24 @@ class _Handler(BaseHTTPRequestHandler):
         return source, None, None
 
     # -- routes --------------------------------------------------------
+    # Paths accept an optional "/api" prefix: behind Caddy the public
+    # URLs are /api/health, /api/check, /api/run (proxy keeps the prefix),
+    # while direct local use is /health, /api/check, /api/run.
+    def _route(self) -> str:
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/api/"):
+            return path[4:]
+        return path
+
     def do_GET(self):
-        if self.path == "/health":
+        if self._route() == "/health":
             self._send_json(200, {"ok": True, "version": __version__,
                                   "z3": HAS_Z3})
         else:
             self._send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path == "/api/check":
+        if self._route() == "/check":
             payload, status, error = self._read_json_body()
             if error is not None:
                 self._send_json(status, error)
@@ -153,7 +162,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"diagnostics": [d.to_dict() for d in diagnostics],
                                   "ok": ok})
             return
-        if self.path == "/api/run":
+        if self._route() == "/run":
             payload, status, error = self._read_json_body()
             if error is not None:
                 self._send_json(status, error)

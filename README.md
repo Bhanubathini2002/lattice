@@ -10,7 +10,7 @@ implementation the compiler verifies against that contract. Contracts,
 providers, and machine-checked proofs; spend tokens once at authoring
 time for software that stays correct.
 
-- **Live site:** https://lattice.187-4-213-4.sslip.io/ (deploying Dec 7 2026)
+- **Live site:** https://lattice.187-4-213-4.sslip.io/ (live since Dec 7 2026)
 - **Author:** Bhanu Prakash Bathini (Bbathini57@gmail.com), SLRB Labs
 - **License:** Apache-2.0 — see [LICENSE](LICENSE)
 - **Docs:** [Language Guide](docs/language-guide.md) · [Compiler Design](docs/compiler-design.md) · [Stdlib](docs/stdlib.md) · [Agent Guide](docs/agent-guide.md)

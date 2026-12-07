@@ -57,6 +57,13 @@ def test_health(base_url):
     assert isinstance(body["z3"], bool)
 
 
+def test_health_api_prefix(base_url):
+    # Behind Caddy the public URL is /api/health (proxy keeps the prefix).
+    status, body = _request(base_url, "GET", "/api/health")
+    assert status == 200
+    assert body["ok"] is True
+
+
 def test_check_valid_source(base_url):
     status, body = _request(base_url, "POST", "/api/check", {"source": HELLO})
     assert status == 200

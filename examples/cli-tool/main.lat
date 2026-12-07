@@ -1,0 +1,40 @@
+struct Counts { lines: Int, words: Int, chars: Int }
+
+contract CountsNonNeg {
+    requires len(s) >= 0
+    ensures result.lines >= 0
+    effects { read }
+}
+
+pub fn count(s: Str) -> Counts contract CountsNonNeg {
+    let mut lines: Int = 0
+    let mut words: Int = 0
+    let chars: Int = len(s)
+    let mut in_word: Bool = false
+    let mut last: Str = ""
+    for c in s {
+        last = c
+        if c == "\n" {
+            lines = lines + 1
+        }
+        if c == " " || c == "\n" || c == "\t" {
+            in_word = false
+        } else if !in_word {
+            words = words + 1
+            in_word = true
+        }
+    }
+    if len(s) > 0 && last != "\n" {
+        lines = lines + 1
+    }
+    let result: Counts = Counts { lines: lines, words: words, chars: chars }
+    return result
+}
+
+fn main() effects { io, read } {
+    let text: Str = "hello lattice\ncount these words\n"
+    let c: Counts = count(text)
+    print("lines: " + str(c.lines))
+    print("words: " + str(c.words))
+    print("chars: " + str(c.chars))
+}

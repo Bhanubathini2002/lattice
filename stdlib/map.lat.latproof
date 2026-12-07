@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "map.lat",
+  "source_sha256": "5d8ceeb2bd58a2619870968ac775fc3900dae3febdbdc992d02f543cf0cf9765",
+  "contracts": [
+    {
+      "name": "MapSize",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:05:58.758879Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "20d6207ddd13084d590da58375971f8b0a8021103fddfd8f5b5812a4c3cbf0f9"
+}

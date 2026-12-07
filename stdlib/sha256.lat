@@ -1,0 +1,39 @@
+use std::sha256;
+
+contract HashLen {
+    requires len(s) >= 0
+    ensures len(result) == 64
+    effects { read }
+}
+
+pub fn hex(s: Str) -> Str contract HashLen {
+    return std::sha256::hex(s)
+}
+
+impl Sha256Hex of HashLen {
+fn hex(s: Str) -> Str {
+    return std::sha256::hex(s)
+}
+}
+
+pub fn hex_of_empty() -> Str {
+    return std::sha256::hex("")
+}
+
+pub fn is_hex64(s: Str) -> Bool {
+    if len(s) != 64 {
+        return false
+    }
+    for c in s {
+        let mut ok: Bool = false
+        if c >= "0" && c <= "9" {
+            ok = true
+        } else if c >= "a" && c <= "f" {
+            ok = true
+        }
+        if !ok {
+            return false
+        }
+    }
+    return true
+}

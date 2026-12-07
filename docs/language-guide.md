@@ -85,6 +85,13 @@ rejects the file if the contract fails.
 Providers give alternative implementations behind one contract:
 
 ```lat
+contract ReplaceKeepsLength {
+  requires len(xs) >= 0
+  ensures len(result) == len(xs)
+  terminates decreases len(xs)
+  effects { read, alloc }
+}
+
 impl InPlaceReplace of ReplaceKeepsLength {
   fn replace(xs: List[Int], old: Int, new: Int) -> List[Int] {
     let mut out: List[Int] = xs
@@ -289,9 +296,8 @@ code is correct.
 
 ---
 
-**Note on verification status.** The code blocks in this guide were
-checked by eye against `SPEC.md` §4–6 and are syntactically consistent
-with it, but they have not yet been run through the Lattice compiler,
-which is being built in a parallel workstream. Treat this guide as
-spec-consistent, not yet compiler-verified; it will be re-checked with
-`lat check` once the compiler lands.
+**Note on verification status.** Every `lat` code block in this guide
+passes `lat check` — run `python3 scripts/check_docs.py` to re-verify
+all doc blocks. The two signature-only illustrations in
+`docs/stdlib.md` are fenced as `text`, not `lat`, so the script skips
+them.

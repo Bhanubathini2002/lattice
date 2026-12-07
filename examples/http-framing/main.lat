@@ -1,0 +1,52 @@
+struct Request { method: Str, path: Str, version: Str }
+
+contract ResponseLonger {
+    requires len(body) >= 0
+    ensures len(result) >= len(body)
+}
+
+fn split_spaces(line: Str) -> List[Str] effects { alloc } {
+    let mut parts: List[Str] = []
+    let mut cur: Str = ""
+    for c in line {
+        if c == " " {
+            parts.push(cur)
+            cur = ""
+        } else {
+            cur = cur + c
+        }
+    }
+    parts.push(cur)
+    return parts
+}
+
+fn parse_request_line(line: Str) -> Request effects { alloc } {
+    let parts: List[Str] = split_spaces(line)
+    let mut method: Str = ""
+    let mut path: Str = ""
+    let mut version: Str = ""
+    if len(parts) > 0 {
+        method = parts[0]
+    }
+    if len(parts) > 1 {
+        path = parts[1]
+    }
+    if len(parts) > 2 {
+        version = parts[2]
+    }
+    let req: Request = Request { method: method, path: path, version: version }
+    return req
+}
+
+fn build_response(status: Int, reason: Str, body: Str) -> Str contract ResponseLonger {
+    return "HTTP/1.1 " + str(status) + " " + reason + "\nContent-Length: " + str(len(body)) + "\n\n" + body
+}
+
+fn main() effects { io, alloc } {
+    let raw: Str = "GET /hello HTTP/1.1\nHost: example.com\n\n"
+    let req: Request = parse_request_line("GET /hello HTTP/1.1")
+    print(req.method + " " + req.path + " " + req.version)
+    let resp: Str = build_response(200, "OK", "hello")
+    print(resp)
+    print(raw)
+}

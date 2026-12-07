@@ -1,0 +1,40 @@
+struct SliceView { items: List[Int], start: Int, len: Int }
+
+contract SliceLen {
+    requires len(view.items) >= 0
+    ensures result >= 0
+    effects { read }
+}
+
+pub fn slice_len(view: SliceView) -> Int contract SliceLen {
+    return view.len
+}
+
+impl SliceProvider of SliceLen {
+fn slice_len(view: SliceView) -> Int {
+    return view.len
+}
+}
+
+pub fn make(items: List[Int], start: Int, end: Int) -> Result[SliceView, Str] {
+    if start < 0 || end < start || end > len(items) {
+        return Err("slice out of bounds")
+    }
+    let view: SliceView = SliceView { items: items, start: start, len: end - start }
+    return Ok(view)
+}
+
+pub fn get(view: SliceView, idx: Int) -> Option[Int] {
+    if idx < 0 || idx >= view.len {
+        return None
+    }
+    return Some(view.items[view.start + idx])
+}
+
+pub fn to_list(view: SliceView) -> List[Int] effects { alloc } {
+    let mut out: List[Int] = []
+    for i in 0 .. view.len {
+        out.push(view.items[view.start + i])
+    }
+    return out
+}

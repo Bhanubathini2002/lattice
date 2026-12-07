@@ -178,3 +178,30 @@ def test_diagnostic_carries_location():
     assert diags
     d = errors(diags)[0]
     assert d.file == "t.lat" and d.line == 2 and d.col >= 1
+
+
+def test_borrowed_list_index_and_iterate():
+    # Regression (Phase 4): reads through a shared borrow see the
+    # borrowed type (SPEC §6) — indexing and iterating a &List[Int]
+    # are valid, as is field access through a &Struct.
+    src = """
+fn total(xs: &List[Int]) -> Int {
+    let mut sum: Int = 0
+    for i in 0..len(xs) {
+        sum = sum + xs[i]
+    }
+    return sum
+}
+fn total_for(xs: &List[Int]) -> Int {
+    let mut sum: Int = 0
+    for v in xs {
+        sum = sum + v
+    }
+    return sum
+}
+struct Point { x: Int, y: Int }
+fn get_x(p: &Point) -> Int {
+    return p.x
+}
+"""
+    assert errors(check(src)) == []

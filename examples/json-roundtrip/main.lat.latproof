@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "main.lat",
+  "source_sha256": "9e86df9a9590568fdadbaf7be2e4811ea1eb5b13d0ee111455efa9dbbb21ecc3",
+  "contracts": [
+    {
+      "name": "EncodedArray",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:07:49.133508Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "730a5f5f17cda1e43ae420d0fb26ed41adad0cb2d2439594903fcc90d9e22b23"
+}

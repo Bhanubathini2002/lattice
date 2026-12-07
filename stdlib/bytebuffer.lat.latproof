@@ -1,0 +1,23 @@
+{
+  "format": "lattice-proof/1",
+  "source": "bytebuffer.lat",
+  "source_sha256": "3ec6ba12fb9db060449bcab7953a4ff1206198949f4453e8e2d9069df743d582",
+  "contracts": [
+    {
+      "name": "BufLen",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:58.863566Z"
+    },
+    {
+      "name": "BufLenNonNeg",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:58.863566Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "53f4d1176eb665aa2d2bed27598f920cc20945539ec33cfb3684df3fe57e26c6"
+}

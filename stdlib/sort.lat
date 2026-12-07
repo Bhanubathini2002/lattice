@@ -1,0 +1,36 @@
+use std::sort;
+
+contract Sorted {
+    requires len(xs) >= 0
+    ensures len(result) == len(xs)
+    terminates decreases len(xs)
+    effects { read, alloc }
+}
+
+pub fn sort(xs: List[Int]) -> List[Int] contract Sorted {
+    let mut out: List[Int] = xs
+    for i in 1 .. len(out) {
+        let key: Int = out[i]
+        let mut j: Int = i - 1
+        while j >= 0 && out[j] > key decreases j + 1 {
+            out[j + 1] = out[j]
+            j = j - 1
+        }
+        out[j + 1] = key
+    }
+    return out
+}
+
+impl InsertionSort of Sorted {
+fn sort(xs: List[Int]) -> List[Int] effects { read, alloc } {
+    return sort(xs)
+}
+}
+
+pub fn sorted_ints(xs: List[Int]) -> List[Int] effects { alloc } {
+    return std::sort::sort_ints(xs)
+}
+
+pub fn sorted_strs(xs: List[Str]) -> List[Str] effects { alloc } {
+    return std::sort::sort_strs(xs)
+}

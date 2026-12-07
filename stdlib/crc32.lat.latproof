@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "crc32.lat",
+  "source_sha256": "6b9ca6921ec27caf4051efd46ad7dac557cb4c43d2e87491cab0c0576b0763f6",
+  "contracts": [
+    {
+      "name": "CrcRange",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:16.084570Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "0791cb670b2acc9ddfced2eac6a7191fc9c19b776474f03ff8659d92491fa237"
+}

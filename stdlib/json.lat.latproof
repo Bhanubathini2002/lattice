@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "json.lat",
+  "source_sha256": "d46fafdf49ff347c863a81e44252f413634f04b743cfe7d7ce458635f419ba08",
+  "contracts": [
+    {
+      "name": "JsonRoundtrip",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:16.715613Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "734658c2283411ce091fc72f1eac1fe62df55b772d89185d64c0ae23fa7704ce"
+}

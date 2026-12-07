@@ -1,0 +1,115 @@
+contract SplitNonEmpty {
+    requires len(s) >= 0
+    ensures len(result) >= 1
+    effects { read, alloc }
+}
+
+contract TrimShorter {
+    requires len(s) >= 0
+    ensures len(result) <= len(s)
+    effects { read }
+}
+
+pub fn split(s: Str, delim: Str) -> List[Str] effects { alloc } contract SplitNonEmpty {
+    let mut parts: List[Str] = []
+    let mut cur: Str = ""
+    for c in s {
+        if c == delim {
+            parts.push(cur)
+            cur = ""
+        } else {
+            cur = cur + c
+        }
+    }
+    parts.push(cur)
+    return parts
+}
+
+impl SplitDelim of SplitNonEmpty {
+fn split(s: Str, delim: Str) -> List[Str] effects { read, alloc } {
+    return split(s, delim)
+}
+}
+
+pub fn join(parts: List[Str], sep: Str) -> Str {
+    let mut out: Str = ""
+    let mut first: Bool = true
+    for p in parts {
+        if first {
+            out = p
+            first = false
+        } else {
+            out = out + sep + p
+        }
+    }
+    return out
+}
+
+pub fn contains_str(s: Str, needle: Str) -> Bool {
+    if len(needle) == 0 {
+        return true
+    }
+    if len(needle) > len(s) {
+        return false
+    }
+    let limit: Int = len(s) - len(needle)
+    let end: Int = limit + 1
+    for i in 0 .. end {
+        let mut ok: Bool = true
+        let mut j: Int = 0
+        while j < len(needle) decreases len(needle) - j {
+            if s[i + j] != needle[j] {
+                ok = false
+            }
+            j = j + 1
+        }
+        if ok {
+            return true
+        }
+    }
+    return false
+}
+
+pub fn starts_with(s: Str, prefix: Str) -> Bool {
+    if len(prefix) > len(s) {
+        return false
+    }
+    for i in 0 .. len(prefix) {
+        if s[i] != prefix[i] {
+            return false
+        }
+    }
+    return true
+}
+
+pub fn trim(s: Str) -> Str contract TrimShorter {
+    let mut lo: Int = 0
+    while lo < len(s) && s[lo] == " " decreases len(s) - lo {
+        lo = lo + 1
+    }
+    let mut hi: Int = len(s)
+    while hi > lo && s[hi - 1] == " " decreases hi - lo {
+        hi = hi - 1
+    }
+    let mut out: Str = ""
+    for i in lo .. hi {
+        out = out + s[i]
+    }
+    return out
+}
+
+pub fn to_upper(s: Str) -> Str {
+    let lower: Str = "abcdefghijklmnopqrstuvwxyz"
+    let upper: Str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let mut out: Str = ""
+    for c in s {
+        let mut mapped: Str = c
+        for j in 0 .. 26 {
+            if lower[j] == c {
+                mapped = upper[j]
+            }
+        }
+        out = out + mapped
+    }
+    return out
+}

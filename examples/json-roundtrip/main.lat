@@ -1,0 +1,21 @@
+use std::json;
+
+contract EncodedArray {
+    requires len(xs) >= 0
+    ensures len(result) >= 2
+    effects { read }
+}
+
+pub fn encode_ints(xs: List[Int]) -> Str contract EncodedArray {
+    return std::json::encode(xs)
+}
+
+fn main() effects { io, read } {
+    let xs: List[Int] = [1, 2, 3]
+    let expected: Str = str(xs)
+    let enc: Str = encode_ints(xs)
+    print(enc)
+    let dec = std::json::decode(enc)
+    assert(str(dec) == expected, "json round-trip failed")
+    print(str(dec))
+}

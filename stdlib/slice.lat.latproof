@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "slice.lat",
+  "source_sha256": "34fbce5e9a0084440880a74f2254c925097a6c62533db0af7a7887e3ec66e7ce",
+  "contracts": [
+    {
+      "name": "SliceLen",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:56.388583Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "e224703841f841ef69d1d8a742bf6b118b75bd363f0e75c275df101d4dc4d704"
+}

@@ -1,0 +1,40 @@
+use std::map;
+
+contract MapSize {
+    requires len(keys(m)) >= 0
+    ensures result >= 0
+    effects { read }
+}
+
+pub fn size(m: Map[Str, Int]) -> Int contract MapSize {
+    return len(keys(m))
+}
+
+impl MapHelpers of MapSize {
+fn size(m: Map[Str, Int]) -> Int {
+    return len(keys(m))
+}
+}
+
+pub fn contains_key(m: Map[Str, Int], key: Str) -> Bool {
+    return contains(keys(m), key)
+}
+
+pub fn get_opt(m: Map[Str, Int], key: Str) -> Option[Int] {
+    return get(m, key)
+}
+
+pub fn get_or(m: Map[Str, Int], key: Str, default: Int) -> Int {
+    return match get(m, key) {
+    Some(v) => v,
+    None => default,
+}
+}
+
+pub fn keys_of(m: Map[Str, Int]) -> List[Str] {
+    return keys(m)
+}
+
+pub fn values_of(m: Map[Str, Int]) -> List[Int] {
+    return values(m)
+}

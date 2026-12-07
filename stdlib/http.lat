@@ -1,0 +1,204 @@
+struct HttpRequest { method: Str, path: Str, version: Str, host: Str, body: Str }
+
+struct HttpResponse { status: Int, reason: Str, body: Str }
+
+contract BuildLonger {
+    requires len(body) >= 0
+    ensures len(result) >= len(body)
+}
+
+contract StatusReasonNonEmpty {
+    requires status >= 100
+    ensures len(result) > 0
+}
+
+fn substring(s: Str, from: Int) -> Str {
+    if from >= len(s) {
+        return ""
+    }
+    let mut out: Str = ""
+    for i in from .. len(s) {
+        out = out + s[i]
+    }
+    return out
+}
+
+fn first_line(raw: Str) -> Str {
+    let mut out: Str = ""
+    for c in raw {
+        if c == "\n" {
+            return out
+        }
+        out = out + c
+    }
+    return out
+}
+
+fn line_at(raw: Str, n: Int) -> Str {
+    let mut line: Str = ""
+    let mut seen: Int = 0
+    for c in raw {
+        if c == "\n" {
+            if seen == n {
+                return line
+            }
+            seen = seen + 1
+            line = ""
+        } else {
+            line = line + c
+        }
+    }
+    if seen == n {
+        return line
+    }
+    return ""
+}
+
+fn split_spaces(line: Str) -> List[Str] effects { alloc } {
+    let mut parts: List[Str] = []
+    let mut cur: Str = ""
+    for c in line {
+        if c == " " {
+            parts.push(cur)
+            cur = ""
+        } else {
+            cur = cur + c
+        }
+    }
+    parts.push(cur)
+    return parts
+}
+
+fn starts_with_str(s: Str, prefix: Str) -> Bool {
+    if len(prefix) > len(s) {
+        return false
+    }
+    for i in 0 .. len(prefix) {
+        if s[i] != prefix[i] {
+            return false
+        }
+    }
+    return true
+}
+
+fn count_lines(raw: Str) -> Int {
+    let mut n: Int = 1
+    for c in raw {
+        if c == "\n" {
+            n = n + 1
+        }
+    }
+    return n
+}
+
+fn header_value(raw: Str, name: Str) -> Str {
+    let total: Int = count_lines(raw)
+    for n in 1 .. total {
+        let line: Str = line_at(raw, n)
+        if len(line) == 0 {
+            return ""
+        }
+        if starts_with_str(line, name) && len(line) > len(name) + 1 && line[len(name)] == ":" {
+            return substring(line, len(name) + 2)
+        }
+    }
+    return ""
+}
+
+fn body_of(raw: Str) -> Str {
+    let mut i: Int = 0
+    while i + 1 < len(raw) decreases len(raw) - i {
+        if raw[i] == "\n" && raw[i + 1] == "\n" {
+            return substring(raw, i + 2)
+        }
+        i = i + 1
+    }
+    return ""
+}
+
+fn digit_value(c: Str) -> Int {
+    let digits: Str = "0123456789"
+    for j in 0 .. 10 {
+        if digits[j] == c {
+            return j
+        }
+    }
+    return -1
+}
+
+pub fn parse_request(raw: Str) -> HttpRequest effects { alloc } {
+    let line: Str = first_line(raw)
+    let parts: List[Str] = split_spaces(line)
+    let mut method: Str = ""
+    let mut path: Str = ""
+    let mut version: Str = ""
+    if len(parts) > 0 {
+        method = parts[0]
+    }
+    if len(parts) > 1 {
+        path = parts[1]
+    }
+    if len(parts) > 2 {
+        version = parts[2]
+    }
+    let host: Str = header_value(raw, "Host")
+    let body: Str = body_of(raw)
+    let req: HttpRequest = HttpRequest { method: method, path: path, version: version, host: host, body: body }
+    return req
+}
+
+pub fn build_response(status: Int, reason: Str, body: Str) -> Str contract BuildLonger {
+    return "HTTP/1.1 " + str(status) + " " + reason + "\nContent-Length: " + str(len(body)) + "\n\n" + body
+}
+
+impl HttpFraming of BuildLonger {
+fn build_response(status: Int, reason: Str, body: Str) -> Str {
+    return build_response(status, reason, body)
+}
+}
+
+pub fn status_reason(status: Int) -> Str contract StatusReasonNonEmpty {
+    if status == 200 {
+        return "OK"
+    }
+    if status == 404 {
+        return "Not Found"
+    }
+    if status == 500 {
+        return "Internal Server Error"
+    }
+    return "Unknown"
+}
+
+pub fn parse_response(raw: Str) -> HttpResponse effects { alloc } {
+    let line: Str = first_line(raw)
+    let parts: List[Str] = split_spaces(line)
+    let mut version: Str = ""
+    let mut code: Str = ""
+    if len(parts) > 0 {
+        version = parts[0]
+    }
+    if len(parts) > 1 {
+        code = parts[1]
+    }
+    let mut status: Int = 0
+    for c in code {
+        let d: Int = digit_value(c)
+        if d >= 0 {
+            status = status * 10 + d
+        }
+    }
+    let mut reason: Str = ""
+    let mut first: Bool = true
+    for i in 2 .. len(parts) {
+        if first {
+            reason = parts[i]
+            first = false
+        } else {
+            reason = reason + " " + parts[i]
+        }
+    }
+    let body: Str = body_of(raw)
+    let resp: HttpResponse = HttpResponse { status: status, reason: reason, body: body }
+    return resp
+}

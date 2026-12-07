@@ -119,13 +119,13 @@ lat --version</code></pre>
   <section id="stdlib" class="section section-alt">
     <div class="wrap">
       <h2>Standard library</h2>
-      <p>One <code>.lat</code> file per module under <code>stdlib/</code>, each with a contract, a provider, and a proof file. Status: in progress, v0.1.0 — see the <a href="https://github.com/Bhanubathini2002/lattice/blob/main/docs/stdlib.md">stdlib reference</a> for the honest per-module status.</p>
+      <p>One <code>.lat</code> file per module under <code>stdlib/</code>, each with a contract, a provider, and a proof file. All nine modules are implemented in v0.1.0 — see the <a href="https://github.com/Bhanubathini2002/lattice/blob/main/docs/stdlib.md">stdlib reference</a> for the honest per-module status.</p>
       <div class="grid stdlib-grid">
         <div class="card"><h3>map</h3><p>Map construction and access helpers.</p></div>
         <div class="card"><h3>sort</h3><p>Contract-checked sorting.</p></div>
         <div class="card"><h3>sha256</h3><p>SHA-256 hashing.</p></div>
         <div class="card"><h3>json</h3><p>JSON parsing and serialization.</p></div>
-        <div class="card"><h3>http</h3><p>HTTP client (effect <code>net</code>).</p></div>
+        <div class="card"><h3>http</h3><p>HTTP message framing (no network yet).</p></div>
         <div class="card"><h3>crc32</h3><p>CRC-32 checksums.</p></div>
         <div class="card"><h3>bytebuffer</h3><p>Byte buffers, binary reads/writes.</p></div>
         <div class="card"><h3>slice</h3><p>Slices over lists.</p></div>
@@ -138,6 +138,14 @@ lat --version</code></pre>
     <div class="wrap">
       <h2>Try it</h2>
       <p>Edit the code, then <strong>Run</strong> it or <strong>Check</strong> it. The editor talks to the Lattice playground API on this same site (<code>POST /api/run</code>, <code>POST /api/check</code>).</p>
+      <label class="editor-label" for="example-select">Example</label>
+      <select id="example-select">
+        <option value="hello" selected>Hello, Lattice!</option>
+        <option value="sha256">SHA-256 hashing</option>
+        <option value="json-roundtrip">JSON round-trip</option>
+        <option value="http-framing">HTTP framing</option>
+        <option value="cli-tool">Word/line counter (CLI tool)</option>
+      </select>
       <label class="editor-label" for="source">Lattice source</label>
       <textarea id="source" rows="12" spellcheck="false">fn main() effects { io } {
   print("Hello, Lattice!")

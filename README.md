@@ -87,13 +87,17 @@ lat --version
 
 `map`, `sort`, `sha256`, `json`, `http`, `crc32`, `bytebuffer`, `slice`,
 `str` — one `.lat` file per module under `stdlib/`, each with a contract,
-a provider, and a proof file. Status: in progress, v0.1.0 — see
-[docs/stdlib.md](docs/stdlib.md) for the honest per-module status.
+a provider, and a proof file. All nine are implemented (Phase 4):
+`sort`'s `Sorted` contract is proved; the rest are `unknown` (the
+verifier cannot yet model `Str` lengths, `Map` operations, or struct
+fields). See [docs/stdlib.md](docs/stdlib.md) for the honest
+per-module status, including what is not in v0.1.0 (returning map
+`put`, `Err`-returning JSON parse, a network HTTP client).
 
 ## Status
 
 Lattice v0.1.0 is under active development (2026-12-07). The
-specification, documentation, IP pack, and site are complete as written;
-the Python compiler implementation and stdlib modules are being built in
-parallel. No benchmarks, users, or performance numbers are claimed —
-none exist yet.
+specification, documentation, IP pack, site, compiler, and stdlib are
+implemented as written in Phase 4; the verifier leaves most contracts
+`unknown` (see [docs/stdlib.md](docs/stdlib.md)). No benchmarks, users,
+or performance numbers are claimed — none exist yet.

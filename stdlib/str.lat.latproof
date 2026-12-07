@@ -1,0 +1,23 @@
+{
+  "format": "lattice-proof/1",
+  "source": "str.lat",
+  "source_sha256": "83d74fff3793edf18293a514e6df25594983413022946aa4049e7125115b1f6d",
+  "contracts": [
+    {
+      "name": "SplitNonEmpty",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:43.474574Z"
+    },
+    {
+      "name": "TrimShorter",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:06:43.474574Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "de260091825b2600621aa354381f4db8ba3b8d576dc933f3749a4c5e6b1a305e"
+}

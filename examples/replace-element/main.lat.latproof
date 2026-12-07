@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "main.lat",
+  "source_sha256": "98bbb40ddafd3865fcaee78c711bcfd0f492578815e43824f1fe6b4305dadc28",
+  "contracts": [
+    {
+      "name": "Replace",
+      "status": "proved",
+      "method": "fallback",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:11:57.826651Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "31d14a1a43486591aa541795c821ca3fb1648c6641ab30b60a5cb6d3a63b747d"
+}

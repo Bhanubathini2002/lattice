@@ -12,6 +12,9 @@ exit 2. Nothing here crashes with a traceback on valid input.
 Phase 3: proof is verifier-backed (see proof.py) and `lat serve` runs
 the playground API (see serve.py); the verifier is wired into `lat check`
 via pipeline.verify_hook. test/doc remain stubs.
+
+Phase 4: `lat test` (discover + run `*_test.lat` / `tests/*.lat` files
+in-process) and `lat doc` (Markdown per .lat file) are implemented.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from pathlib import Path
 
 from . import BANNER, __version__
 from .diagnostics import Diagnostic, has_errors, render_diagnostics
-from .formatter import format_source
+from .formatter import format_expr, format_source
 from .interpreter import Interpreter, RuntimeError_
 from .lexer import LatticeError
 from .parser import parse_source
@@ -188,6 +191,245 @@ def cmd_stub(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# `lat test` (SPEC §1, Phase 4)
+# ---------------------------------------------------------------------------
+
+def _discover_test_files(target: Path) -> list[Path]:
+    """Test files under ``target``: ``*.lat`` at the top level plus
+    ``*_test.lat`` anywhere below it (deduped, sorted)."""
+    found: dict[str, Path] = {}
+    if target.is_file():
+        if target.suffix == ".lat":
+            found[str(target)] = target
+        return sorted(found.values())
+    if not target.is_dir():
+        return []
+    for path in sorted(target.glob("*.lat")):
+        found[str(path)] = path
+    for path in sorted(target.rglob("*_test.lat")):
+        found[str(path)] = path
+    return sorted(found.values())
+
+
+def _run_test_file(path: Path) -> tuple[int, int, list[str]]:
+    """Run one Lattice test file in-process.
+
+    Returns (passed, failed, lines): every ``fn test_<name>()`` is
+    executed via the interpreter; an assertion failure (or any runtime
+    error) is a FAIL carrying the runtime message. A file that does not
+    parse counts as one failure.
+    """
+    lines: list[str] = []
+    try:
+        source = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return 0, 1, [f"FAIL {path}: cannot read file: {exc}"]
+    try:
+        program = parse_source(source, str(path))
+    except LatticeError as err:
+        return 0, 1, [f"FAIL {path}: {err.to_diagnostic().render_text()}"]
+    test_fns = [item for item in program.items
+                if type(item).__name__ == "FnDef"
+                and item.name.startswith("test_")]
+    if not test_fns:
+        return 0, 0, []
+    interp = Interpreter(program, str(path))
+    passed = failed = 0
+    for fn in test_fns:
+        try:
+            interp.call_fn(fn, [])
+        except RuntimeError_ as err:
+            failed += 1
+            lines.append(f"FAIL {fn.name}: {err.message}")
+        except Exception as exc:  # noqa: BLE001 - a test bug is a FAIL
+            failed += 1
+            lines.append(f"FAIL {fn.name}: {type(exc).__name__}: {exc}")
+        else:
+            passed += 1
+            lines.append(f"PASS {fn.name}")
+    return passed, failed, lines
+
+
+def cmd_test(args) -> int:
+    target_arg = args.target
+    if target_arg is None:
+        tests_dir = Path("tests")
+        has_lat = tests_dir.is_dir() and any(tests_dir.rglob("*.lat"))
+        target = tests_dir if has_lat else Path(".")
+    else:
+        target = Path(target_arg)
+    if not target.exists():
+        print(f"lat: no such file or directory: {target}", file=sys.stderr)
+        return 2
+    files = _discover_test_files(target)
+    if not files:
+        print(f"lat: no test files found under {target}", file=sys.stderr)
+        return 2
+    total_passed = total_failed = total_tests = 0
+    for path in files:
+        passed, failed, lines = _run_test_file(path)
+        for line in lines:
+            print(line)
+        total_passed += passed
+        total_failed += failed
+        total_tests += passed + failed
+    print(f"{total_passed} passed, {total_failed} failed, "
+          f"{total_tests} test(s) in {len(files)} file(s)")
+    if total_tests == 0:
+        print("lat: no test functions found", file=sys.stderr)
+        return 1
+    return 0 if total_failed == 0 else 1
+
+
+# ---------------------------------------------------------------------------
+# `lat doc` (SPEC §1, Phase 4)
+# ---------------------------------------------------------------------------
+
+def _contract_text(contract) -> str:
+    parts = []
+    if contract.requires is not None:
+        parts.append(f"requires {format_expr(contract.requires)}")
+    if contract.ensures is not None:
+        parts.append(f"ensures {format_expr(contract.ensures)}")
+    if contract.terminates is not None:
+        parts.append(f"terminates decreases {format_expr(contract.terminates)}")
+    if contract.effects:
+        parts.append("effects { " + ", ".join(contract.effects) + " }")
+    return "\n".join(parts)
+
+
+def _fn_doc(fn, contracts: dict) -> list[str]:
+    lines = []
+    pub = "pub " if fn.is_pub else ""
+    params = ", ".join(f"{p.name}: {p.type}" for p in fn.params)
+    sig = f"{pub}fn {fn.name}({params})"
+    if fn.ret_type:
+        sig += f" -> {fn.ret_type}"
+    if fn.effects:
+        sig += " effects { " + ", ".join(fn.effects) + " }"
+    if fn.contract_name:
+        sig += f" contract {fn.contract_name}"
+    lines.append(f"### `{fn.name}`")
+    lines.append("")
+    lines.append("```lat")
+    lines.append(sig)
+    lines.append("```")
+    lines.append("")
+    if fn.contract_name and fn.contract_name in contracts:
+        lines.append(f"Contract `{fn.contract_name}`:")
+        lines.append("")
+        lines.append("```lat")
+        lines.append(_contract_text(contracts[fn.contract_name]))
+        lines.append("```")
+        lines.append("")
+    return lines
+
+
+def generate_doc(source: str, filename: str) -> str:
+    """Render one .lat source as Markdown documentation."""
+    program = parse_source(source, filename)
+    module = Path(filename).stem
+    contracts = {}
+    structs = []
+    enums = []
+    fns = []
+    impls = []
+    for item in program.items:
+        kind = type(item).__name__
+        if kind == "Contract":
+            contracts[item.name] = item
+        elif kind == "StructDef":
+            structs.append(item)
+        elif kind == "EnumDef":
+            enums.append(item)
+        elif kind == "FnDef":
+            fns.append(item)
+        elif kind == "ImplDef":
+            impls.append(item)
+    lines = [f"# {module}", "",
+             "Generated by `lat doc` (Lattice, SLRB Labs).", ""]
+    if contracts:
+        lines.append("## Contracts")
+        lines.append("")
+        for contract in contracts.values():
+            lines.append(f"### `{contract.name}`")
+            lines.append("")
+            lines.append("```lat")
+            lines.append(f"contract {contract.name} {{")
+            for part in _contract_text(contract).split("\n"):
+                if part:
+                    lines.append(f"    {part}")
+            lines.append("}")
+            lines.append("```")
+            lines.append("")
+    if fns:
+        lines.append("## Functions")
+        lines.append("")
+        for fn in fns:
+            lines.extend(_fn_doc(fn, contracts))
+    for impl in impls:
+        of = f" of `{impl.contract_name}`" if impl.contract_name else ""
+        lines.append(f"## Provider `{impl.name}`{of}")
+        lines.append("")
+        for method in impl.methods:
+            lines.extend(_fn_doc(method, contracts))
+    if structs:
+        lines.append("## Structs")
+        lines.append("")
+        for struct in structs:
+            fields = ", ".join(f"{n}: {t}" for n, t in struct.fields)
+            lines.append(f"### `{struct.name}`")
+            lines.append("")
+            lines.append("```lat")
+            lines.append(f"struct {struct.name} {{ {fields} }}" if fields
+                         else f"struct {struct.name} {{}}")
+            lines.append("```")
+            lines.append("")
+    if enums:
+        lines.append("## Enums")
+        lines.append("")
+        for enum in enums:
+            parts = []
+            for name, types in enum.variants:
+                if types:
+                    parts.append(f"{name}({', '.join(types)})")
+                else:
+                    parts.append(name)
+            lines.append(f"### `{enum.name}`")
+            lines.append("")
+            lines.append("```lat")
+            lines.append(f"enum {enum.name} {{ {', '.join(parts)} }}" if parts
+                         else f"enum {enum.name} {{}}")
+            lines.append("```")
+            lines.append("")
+    return "\n".join(lines)
+
+
+def cmd_doc(args) -> int:
+    out_dir = Path(args.output) if args.output else None
+    failed = False
+    for raw in args.files:
+        path = Path(raw)
+        if not path.exists():
+            print(f"lat: file not found: {path}", file=sys.stderr)
+            failed = True
+            continue
+        try:
+            source = path.read_text(encoding="utf-8")
+            text = generate_doc(source, str(path))
+        except LatticeError as err:
+            print(err.to_diagnostic().render_text(), file=sys.stderr)
+            failed = True
+            continue
+        dest_dir = out_dir if out_dir is not None else path.parent
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / (path.stem + ".md")
+        dest.write_text(text, encoding="utf-8")
+        print(f"wrote {dest}")
+    return 1 if failed else 0
+
+
+# ---------------------------------------------------------------------------
 # proof (SPEC §9) — real verifier-backed certificates in proof.py.
 # File format is unchanged from Phase 1, so Phase 1 proof files stay valid.
 # ---------------------------------------------------------------------------
@@ -285,10 +527,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", default=None)
     p.set_defaults(func=cmd_build)
 
-    p = sub.add_parser("test", help="run tests (not yet implemented in Phase 1)")
-    p.add_argument("dir", nargs="?", default=".")
-    p.add_argument("extra", nargs="*")
-    p.set_defaults(func=cmd_stub, _command="test")
+    p = sub.add_parser("test", help="run Lattice tests")
+    p.add_argument("target", nargs="?", default=None,
+                   help="test file or directory (default: tests/ if it "
+                        "has .lat files, else the current directory)")
+    p.set_defaults(func=cmd_test)
 
     p = sub.add_parser("fmt", help="format Lattice source files")
     p.add_argument("files", nargs="+")
@@ -296,9 +539,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="report files that would change, do not write")
     p.set_defaults(func=cmd_fmt)
 
-    p = sub.add_parser("doc", help="generate docs (not yet implemented in Phase 1)")
+    p = sub.add_parser("doc", help="generate Markdown docs from .lat files")
     p.add_argument("files", nargs="+")
-    p.set_defaults(func=cmd_stub, _command="doc")
+    p.add_argument("-o", "--output", default=None,
+                   help="output directory (default: alongside each input)")
+    p.set_defaults(func=cmd_doc)
 
     p = sub.add_parser("serve", help="playground API server (SPEC §16)")
     p.add_argument("--port", type=int, default=18770)

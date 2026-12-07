@@ -141,3 +141,20 @@ def test_unterminated_block_error():
 def test_fn_decreases_annotation():
     prog = parse("fn f(n: Int) decreases n { return n }")
     assert prog.items[0].decreases is not None
+
+
+def test_return_match_expression():
+    # Regression (Phase 4): `return match ...` must parse the match as
+    # the return value (SPEC §6: match is an expression), not as a bare
+    # return followed by a stray match statement.
+    prog = parse(
+        "fn f(x: Option[Int]) -> Int {\n"
+        "  return match x {\n"
+        "    Some(v) => v,\n"
+        "    None => 0\n"
+        "  }\n"
+        "}\n")
+    ret = prog.items[0].body[0]
+    assert ret.__class__.__name__ == "Return"
+    assert ret.value is not None
+    assert ret.value.__class__.__name__ == "MatchExpr"

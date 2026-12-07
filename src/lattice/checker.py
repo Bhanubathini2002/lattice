@@ -529,6 +529,9 @@ class TypeChecker:
     def _for_var_type(self, iterable, iter_type, stmt):
         if isinstance(iterable, BinOp) and iterable.op == "..":
             return "Int"
+        # Reads through a borrow see the borrowed type (SPEC §6): a
+        # `&List[T]` iterates like `List[T]`.
+        iter_type = ref_inner(iter_type)
         base, args = split_generic(iter_type)
         if base in ("List", "Slice") and args:
             return args[0]
@@ -711,7 +714,7 @@ class TypeChecker:
         if isinstance(node, MethodCall):
             return self._method_call_type(node, expected)
         if isinstance(node, Field):
-            recv = self._expr_type(node.receiver)
+            recv = ref_inner(self._expr_type(node.receiver))
             if recv in ("Unknown", "Any"):
                 return "Unknown"
             base = base_of(recv)
@@ -836,6 +839,8 @@ class TypeChecker:
     def _index_type(self, node, recv: str, idx: str) -> str:
         if recv in ("Unknown", "Any"):
             return "Unknown"
+        # Reads through a borrow see the borrowed type (SPEC §6).
+        recv = ref_inner(recv)
         base, args = split_generic(recv)
         if base in ("List", "Slice") and args:
             if idx not in ("Int", "UInt64", "Unknown", "Any"):

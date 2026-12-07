@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "main.lat",
+  "source_sha256": "f87cb8703102fc696a569965aeca63aea0d49628f0513684ae0c8db5adcc69ec",
+  "contracts": [
+    {
+      "name": "CountsNonNeg",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:07:49.858903Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "1acbb8f6c5de5768aea50157c66c59f71ba43def68af49afdad57068262d2be1"
+}

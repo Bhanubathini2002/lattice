@@ -1,0 +1,23 @@
+{
+  "format": "lattice-proof/1",
+  "source": "http.lat",
+  "source_sha256": "c8baa13b5404b293cb66e578b1e36289724d163d62f837a17b52dafd82110f62",
+  "contracts": [
+    {
+      "name": "BuildLonger",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:07:20.266188Z"
+    },
+    {
+      "name": "StatusReasonNonEmpty",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:07:20.266188Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "9b65a7b819efd69b0d953dfbe1230189b370536256125f052ba7fc96f4dabaf4"
+}

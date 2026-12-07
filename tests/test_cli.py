@@ -87,13 +87,16 @@ def test_build_hello_world_runnable(tmp_path):
     assert run.stdout.strip() == "Hello, Lattice!"
 
 
-def test_stubs_exit_2():
-    # Phase 3: `serve` is implemented; only `test` and `doc` remain stubs.
-    for cmd in ("test", "doc"):
-        args = ["test"] if cmd == "test" else [cmd, "examples/hello-world/main.lat"]
-        res = run_cli(*args)
-        assert res.returncode == 2
-        assert "not yet implemented in Phase 1" in res.stderr
+def test_test_and_doc_are_implemented(tmp_path):
+    # Phase 4: `test` and `doc` are no longer stubs.
+    res = run_cli("test", "tests/fixtures/sample_test.lat")
+    assert res.returncode == 0
+    assert "PASS test_sha256_hello" in res.stdout
+    src = tmp_path / "hello.lat"
+    src.write_text('fn main() effects { io } {\n    print("Hello, Lattice!")\n}\n')
+    res2 = run_cli("doc", str(src), "-o", str(tmp_path / "docs"))
+    assert res2.returncode == 0
+    assert (tmp_path / "docs" / "hello.md").exists()
 
 
 def test_proof_update_check_inspect(tmp_path):

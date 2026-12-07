@@ -1,0 +1,15 @@
+use std::sha256;
+
+contract HashLen {
+    requires len(s) >= 0
+    ensures len(result) == 64
+    effects { read }
+}
+
+pub fn digest(s: Str) -> Str contract HashLen {
+    return std::sha256::hex(s)
+}
+
+fn main() effects { io, read } {
+    print(digest("hello"))
+}

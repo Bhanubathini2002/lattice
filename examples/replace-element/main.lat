@@ -1,12 +1,12 @@
 contract Replace {
-  requires idx < len(xs)
-  ensures len(result) == len(xs)
+    requires idx < len(xs)
+    ensures len(result) == len(xs)
 }
 
 fn replace(xs: List[Int], idx: Int, v: Int) -> List[Int] contract Replace {
     let n = len(xs)
     let mut out: List[Int] = xs
-    for i in 0..n {
+    for i in 0 .. n {
         if i == idx {
             out[i] = v
         }

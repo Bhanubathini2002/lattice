@@ -327,9 +327,12 @@ class Parser:
             start = self.next()
             value = None
             if not self.at_op("}") and not self.at_op(";") and not self.at_eof():
-                # `return` followed by a statement-start keyword means bare return.
+                # `return` followed by a statement-start keyword means bare
+                # return. `match` is NOT in the list: it can start an
+                # expression (SPEC §6: match as expression), so
+                # `return match ...` parses the match as the return value.
                 if not (self.peek().kind == "KEYWORD" and self.peek().value in
-                        ("let", "if", "while", "for", "return", "match", "unsafe")):
+                        ("let", "if", "while", "for", "return", "unsafe")):
                     value = self.parse_expr()
             node = Return(span=start.span, value=value)
             self.accept_op(";")

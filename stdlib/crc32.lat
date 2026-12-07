@@ -1,0 +1,26 @@
+use std::crc32;
+
+contract CrcRange {
+    requires len(s) >= 0
+    ensures result >= 0
+    effects { read }
+}
+
+pub fn crc32_of(s: Str) -> UInt64 {
+    return std::crc32::crc32(s)
+}
+
+pub fn crc32_as_int(s: Str) -> Int contract CrcRange {
+    let v: UInt64 = std::crc32::crc32(s)
+    return u64_to_int(v)
+}
+
+impl Crc32Std of CrcRange {
+fn crc32_of(s: Str) -> UInt64 {
+    return std::crc32::crc32(s)
+}
+}
+
+pub fn crc32_empty() -> UInt64 {
+    return std::crc32::crc32("")
+}

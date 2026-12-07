@@ -32,9 +32,10 @@ expression), and contracts are checked, not decorative.
 1. **Read the spec first.** The binding spec is `SPEC.md` in the repo
    root. The readable guides are `docs/language-guide.md` (syntax and
    examples), `docs/agent-guide.md` (agent workflow), and
-   `docs/stdlib.md` (stdlib status — check it before claiming a module
-   exists; in v0.1.0 every stdlib module is in progress until its `.lat`
-   source and `.latproof` land).
+   `docs/stdlib.md` (stdlib status — all nine modules are implemented
+   in v0.1.0; check it before claiming a function exists, and note what
+   is explicitly not in v0.1.0: returning map `put`, `Err`-returning
+   JSON parse, a network HTTP client).
 2. **Contract before body.** Write the `contract` block first:
    `requires`, `ensures` (referring to parameters and `result`),
    `terminates decreases <expr>`, `effects { ... }`. Then declare the
@@ -77,7 +78,7 @@ fn sort(xs: List[Int]) -> List[Int] contract Sorted {
 }
 
 impl FastSort of Sorted {
-  fn sort(xs: List[Int]) -> List[Int] { return sort(xs) }
+  fn sort(xs: List[Int]) -> List[Int] effects { read, alloc } { return sort(xs) }
 }
 
 struct Point { x: Int, y: Int }
@@ -141,10 +142,12 @@ json` emits structured JSON.
   invariants, not expected failures.
 - **No interpolation, no `if`-expressions.** Use `+` / `str(x)` and
   `match` instead.
-- **Stdlib status.** In v0.1.0, every stdlib module (`map`, `sort`,
-  `sha256`, `json`, `http`, `crc32`, `bytebuffer`, `slice`, `str`) is in
-  progress until its `.lat` source and `.latproof` exist. Check
-  `docs/stdlib.md` and the `stdlib/` directory before using one.
+- **Stdlib status.** All nine stdlib modules (`map`, `sort`,
+  `sha256`, `json`, `http`, `crc32`, `bytebuffer`, `slice`, `str`) are
+  implemented in v0.1.0 with `.lat` source and `.latproof` in `stdlib/`.
+  Only `sort`'s `Sorted` contract is proved; the rest are `unknown`.
+  Check `docs/stdlib.md` for the per-module status and the explicit
+  not-in-v0.1.0 list before using a function.
 - **Do not invent.** No fake benchmarks, users, or performance claims.
   State only what is true: Lattice v0.1.0 is new, under active
   development, Python implementation, Z3-optional verification.

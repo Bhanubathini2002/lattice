@@ -1,0 +1,32 @@
+use std::json;
+
+contract JsonRoundtrip {
+    requires len(xs) >= 0
+    ensures len(result) >= 0
+    effects { read }
+}
+
+pub fn encode_ints(xs: List[Int]) -> Str contract JsonRoundtrip {
+    return std::json::encode(xs)
+}
+
+impl JsonStd of JsonRoundtrip {
+fn encode_ints(xs: List[Int]) -> Str {
+    return std::json::encode(xs)
+}
+}
+
+pub fn encode_str(s: Str) -> Str {
+    return std::json::encode(s)
+}
+
+pub fn decode_text(s: Str) -> Str {
+    let v = std::json::decode(s)
+    return str(v)
+}
+
+pub fn roundtrip_ints(xs: List[Int]) -> Bool {
+    let enc: Str = std::json::encode(xs)
+    let dec = std::json::decode(enc)
+    return str(dec) == str(xs)
+}

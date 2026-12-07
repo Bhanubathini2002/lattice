@@ -1,0 +1,48 @@
+struct Buf { data: List[UInt64], len: Int }
+
+contract BufLen {
+    requires cap >= 0
+    ensures result.len == cap
+    effects { read, alloc }
+}
+
+contract BufLenNonNeg {
+    requires len(b.data) >= 0
+    ensures result >= 0
+    effects { read }
+}
+
+pub fn new_buf(cap: Int) -> Buf effects { alloc } contract BufLen {
+    let mut data: List[UInt64] = []
+    for i in 0 .. cap {
+        data.push(0)
+    }
+    let b: Buf = Buf { data: data, len: cap }
+    return b
+}
+
+impl ByteBufferStd of BufLen {
+fn new_buf(cap: Int) -> Buf effects { read, alloc } {
+    return new_buf(cap)
+}
+}
+
+pub fn buf_len(b: Buf) -> Int contract BufLenNonNeg {
+    return b.len
+}
+
+pub fn read_u8(b: Buf, idx: Int) -> Result[UInt64, Str] {
+    if idx < 0 || idx >= b.len {
+        return Err("out of bounds")
+    }
+    return Ok(b.data[idx])
+}
+
+pub fn write_u8(b: Buf, idx: Int, v: UInt64) -> Result[Buf, Str] {
+    if idx < 0 || idx >= b.len {
+        return Err("out of bounds")
+    }
+    let mut out: Buf = b
+    out.data[idx] = v
+    return Ok(out)
+}

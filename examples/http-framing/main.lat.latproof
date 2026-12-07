@@ -1,0 +1,16 @@
+{
+  "format": "lattice-proof/1",
+  "source": "main.lat",
+  "source_sha256": "010f0b5b5fa7bac5fb7a0a10d881fb04545d6fb36e6d7e029b344d7015d7fba7",
+  "contracts": [
+    {
+      "name": "ResponseLonger",
+      "status": "unknown",
+      "method": "none",
+      "unsafe_count": 0,
+      "checked_at": "2026-12-07T08:07:39.888390Z"
+    }
+  ],
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "b19f8f6dc44e8f9286cada3643e8b679704c3f0bf77fca09d370706ea6dba665"
+}

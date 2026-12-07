@@ -1,0 +1,20 @@
+use std::crc32;
+
+use std::sha256;
+
+fn test_sha256_hello() {
+    assert(hex("hello") == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "sha256 of hello")
+}
+
+fn test_sha256_empty() {
+    assert(hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 of empty")
+}
+
+fn test_crc32_empty() {
+    assert(crc32("") == 0, "crc32 of empty is 0")
+}
+
+fn test_len_and_str() {
+    assert(len("hello") == 5, "len of hello")
+    assert(str(42) == "42", "str of 42")
+}

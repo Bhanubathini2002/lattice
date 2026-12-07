@@ -24,3 +24,37 @@
 - Phase 2 workstream: type checker, borrow checker, effect checker, interpreter extension + stdlib_py registry, full transpiler, replace-element example, >=30 new tests.
 - Phase 3 workstream: Z3 verifier + fallback interval checker, proof certificates (.latproof hash chain), `lat serve` playground API (127.0.0.1:18770), sort example, >=25 new tests.
 - Phase 4 (after 2+3 land): stdlib .lat modules + examples + full test pass, docs verification, site polish, VPS deploy + live curl verification.
+
+## 2026-12-07 ~02:01 CST — Phases 2+3 pushed (commit b7cab5f)
+- 28 files, 5880 insertions. Verified by coordinator: 169/169 pytest pass;
+  hello-world ok + "Hello, Lattice!"; replace-element ok + [1, 99, 3, 4];
+  sort ok + [1, 2, 5, 7, 9] + `proof check` ok.
+- Phase 2: checkers (E1001-1006/E2001/E2002/E3001), interpreter extension,
+  stdlib_py registry, full transpiler. Phase 3: Z3 + fallback verifier,
+  .latproof hash chain, lat serve (127.0.0.1:18770).
+- Known limits (honest): sort proves length equality only (sortedness opaque
+  to Z3); fallback never reports failed; termination well-foundedness assumed;
+  no-z3 path confirmed working with system python3.
+- Pushed: 9f0957e..b7cab5f main -> origin.
+
+## 2026-12-07 ~02:02 CST — Phase 4 spawned
+- Workstream: `lat test` + `lat doc` implementation, stdlib/ (9 modules with
+  contracts + providers + proofs), examples (sha256, json-roundtrip,
+  http-framing, cli-tool), stdlib/doc/lat-test tests (>=25), docs .lat-block
+  verification via new scripts/check_docs.py, site try-it snippets.
+- Coordinator owns VPS deploy after Phase 4 lands: /opt/lattice, web 18090,
+  API 18770, Caddy lattice.187-4-213-4.sslip.io (append-only, backup first,
+  never touch slrblabs.com block).
+
+## 2026-12-07 ~02:12 CST — Phase 4 done (verified by coordinator, push next)
+- 226/226 pytest pass (169 baseline + 57 new). 17/17 docs .lat blocks pass
+  `lat check` (scripts/check_docs.py). All 9 stdlib files + all 7 examples
+  pass `lat check` + `lat proof check`; sha256 example prints the correct
+  2cf24dba...9824; cli-tool prints lines 2 / words 5 / chars 32.
+- `lat test` + `lat doc` implemented. Site try-it editor now has example
+  selector (byte-identical copies, test-enforced). Genuine compiler fixes:
+  `return match` parse bug; shared-borrow reads through &List/&struct.
+- Honest cuts: map is read-helpers only; json::decode assumes valid JSON;
+  http is framing-only (no net client); only sort's contract proved, rest unknown.
+- Coordinator fix: `lat fmt` applied to pre-existing non-canonical
+  examples/replace-element/main.lat (3 lines); re-checked + re-ran clean.

@@ -2,7 +2,9 @@
 
 AST pretty-printer: 4-space indent, one blank line between top-level
 items, spaces around binary operators, trailing newline, sorted `use`
-lines. Idempotent: fmt(fmt(x)) == fmt(x).
+lines. Idempotent: fmt(fmt(x)) == fmt(x). Parenthesization is
+precedence-aware, so re-parsing formatted output yields the same AST
+(modulo spans): fmt never changes what a program or contract means.
 """
 
 from __future__ import annotations
@@ -19,6 +21,43 @@ from .ast_nodes import (
 def _escape_str(value: str) -> str:
     return (value.replace("\\", "\\\\").replace('"', '\\"')
             .replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r"))
+
+
+# Binary-operator precedence (higher binds tighter; every binary operator
+# is left-associative). This must mirror parser._PRECEDENCE — a test
+# guards against drift. Unary operators bind tighter than every binary
+# operator (the parser's parse_unary operand is never a bare BinOp), and
+# postfix field/method/index binds tightest (its receiver is a primary).
+_BINOP_PRECEDENCE = {
+    "||": 1, "&&": 2,
+    "==": 3, "!=": 3,
+    "<": 4, "<=": 4, ">": 4, ">=": 4,
+    "+": 5, "-": 5,
+    "*": 6, "/": 6, "%": 6,
+    "..": 7,
+}
+_UNARY_PRECEDENCE = 8
+_POSTFIX_PRECEDENCE = 9
+
+
+def _binding_precedence(node) -> int:
+    """How tightly node's outermost construct binds as a sub-expression."""
+    if isinstance(node, BinOp):
+        return _BINOP_PRECEDENCE[node.op]
+    if isinstance(node, UnaryOp):
+        return _UNARY_PRECEDENCE
+    # Atoms, calls, literals, match/struct expressions: primary-level,
+    # safe bare in any operand or receiver position.
+    return _POSTFIX_PRECEDENCE
+
+
+def _format_child(node, min_precedence: int) -> str:
+    """Format a sub-expression, parenthesizing it when dropping the
+    parentheses would re-parse to a different AST."""
+    text = format_expr(node)
+    if _binding_precedence(node) < min_precedence:
+        return f"({text})"
+    return text
 
 
 def format_expr(node) -> str:
@@ -39,18 +78,33 @@ def format_expr(node) -> str:
     if isinstance(node, Call):
         return f"{node.callee}({', '.join(format_expr(a) for a in node.args)})"
     if isinstance(node, MethodCall):
-        return (f"{format_expr(node.receiver)}.{node.name}"
+        receiver = _format_child(node.receiver, _POSTFIX_PRECEDENCE)
+        return (f"{receiver}.{node.name}"
                 f"({', '.join(format_expr(a) for a in node.args)})")
     if isinstance(node, Field):
-        return f"{format_expr(node.receiver)}.{node.name}"
+        receiver = _format_child(node.receiver, _POSTFIX_PRECEDENCE)
+        return f"{receiver}.{node.name}"
     if isinstance(node, Index):
-        return f"{format_expr(node.receiver)}[{format_expr(node.index)}]"
+        receiver = _format_child(node.receiver, _POSTFIX_PRECEDENCE)
+        return f"{receiver}[{format_expr(node.index)}]"
     if isinstance(node, BinOp):
-        return f"{format_expr(node.left)} {node.op} {format_expr(node.right)}"
+        prec = _BINOP_PRECEDENCE[node.op]
+        # Left child: equal precedence re-parses identically (left
+        # associativity), so only a looser child needs parentheses.
+        # Right child: equal precedence would regroup to the left
+        # (a - (b - c) is not a - b - c), so it needs them too.
+        left = _format_child(node.left, prec)
+        right = _format_child(node.right, prec + 1)
+        return f"{left} {node.op} {right}"
     if isinstance(node, UnaryOp):
+        operand = _format_child(node.operand, _UNARY_PRECEDENCE)
         if node.op == "&mut":
-            return f"&mut {format_expr(node.operand)}"
-        return f"{node.op}{format_expr(node.operand)}"
+            return f"&mut {operand}"
+        if node.op == "&" and isinstance(node.operand, UnaryOp) \
+                and node.operand.op in ("&", "&mut"):
+            # "&" + "&a" would lex as the "&&" operator.
+            return f"& {operand}"
+        return f"{node.op}{operand}"
     if isinstance(node, StructLit):
         inner = ", ".join(f"{k}: {format_expr(v)}" for k, v in node.fields)
         return f"{node.name} {{ {inner} }}" if inner else f"{node.name} {{}}"
